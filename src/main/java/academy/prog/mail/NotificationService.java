@@ -18,6 +18,7 @@ public class NotificationService {
     private final UserService userService;
     private final JavaMailSender emailSender;
 
+
     @Value("${bot.email.subject}")
     private String emailSubject;
 
@@ -54,12 +55,10 @@ public class NotificationService {
 
     private void sendEmail(String text) {
         SimpleMailMessage message = new SimpleMailMessage();
-
         message.setTo(emailTo);
         message.setFrom(emailFrom);
         message.setSubject(emailSubject);
         message.setText(text);
-
         emailSender.send(message);
     }
 }

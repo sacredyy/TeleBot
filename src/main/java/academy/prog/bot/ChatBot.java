@@ -4,6 +4,7 @@ import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.PropertySource;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
@@ -25,6 +26,7 @@ public class ChatBot extends TelegramLongPollingBot {
 
     private static final String BROADCAST = "broadcast ";
     private static final String LIST_USERS = "users";
+    private static final String SEND_MESSAGE = "sendMessage";
 
     @Value("${bot.name}")
     private String botName;
@@ -112,6 +114,24 @@ public class ChatBot extends TelegramLongPollingBot {
 
             listUsers(user);
             return true;
+        } else if(text.equals(SEND_MESSAGE)) {
+            LOGGER.info("Admin command received: " + SEND_MESSAGE);
+            String parts[] = text.split(" ",3);
+            if (parts.length == 3) {
+                sendMessage(user.getChatId(), "format: /sendmessage email text");
+                return true;
+            }
+
+            String email = parts[1];
+            String message = parts[2];
+
+            try{
+                userService.sendMessage(email, message);
+                sendMessage(user.getChatId(), "Message sent successfully");
+            } catch (Exception e){
+                sendMessage(user.getChatId(), e.getMessage());
+            }
+            return true;
         }
 
         return false;
@@ -144,7 +164,8 @@ public class ChatBot extends TelegramLongPollingBot {
 
     private void listUsers(User admin) {
         StringBuilder sb = new StringBuilder("All users list:\r\n");
-        List<User> users = userService.findAllUsers();
+        Page<User> usersPage = userService.findAllUsers(0, 50);
+        List<User> users = usersPage.getContent();
 
         users.forEach(user ->
             sb.append(user.getId())
@@ -160,7 +181,8 @@ public class ChatBot extends TelegramLongPollingBot {
     }
 
     private void broadcast(String text) {
-        List<User> users = userService.findAllUsers();
+        Page<User> usersPage = userService.findAllUsers(0, 50);
+        List<User> users = usersPage.getContent();
         users.forEach(user -> sendMessage(user.getChatId(), text));
     }
 }
